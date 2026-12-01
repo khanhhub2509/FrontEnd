@@ -1,36 +1,41 @@
 import { useEffect, useMemo, useState } from 'react';
 import './App.css';
-import CategoryStrip from './components/CategoryStrip';
-import FeaturedBooks from './components/FeaturedBooks';
-import Header from './components/Header';
-import Hero from './components/Hero';
-import OrderPanel from './components/OrderPanel';
-import AdminList from './components/adminList';
-import AddAdminForm from './components/addAdminForm';
-import AdminLoginForm from './components/AdminLoginForm';
-import CustomerManagement from './components/CustomerManagement';
-import EditAdminForm from './components/EditAdminForm';
-import EditCustomerForm from './components/EditCustomerForm';
-import PaymentMethodManagement from './components/PaymentMethodManagement';
-import EditPaymentMethodForm from './components/EditPaymentMethodForm';
-import PublisherManagement from './components/PublisherManagement';
-import EditPublisherForm from './components/EditPublisherForm';
-import AuthorManagement from './components/AuthorManagement';
-import EditAuthorForm from './components/EditAuthorForm';
-import CategoryManagement from './components/CategoryManagement';
-import EditCategoryForm from './components/EditCategoryForm';
-import BookManagement from './components/BookManagement';
-import EditBookForm from './components/EditBookForm';
-import OrderManagement from './components/OrderManagement';
-import EditOrderForm from './components/EditOrderForm';
-import OrderDetailView from './components/OrderDetailView';
+import CategoryStrip from './features/customer/home/components/CategoryStrip';
+import FeaturedBooks from './features/customer/home/components/FeaturedBooks';
+import Header from './features/customer/home/components/Header';
+import Hero from './features/customer/home/components/Hero';
+import OrderPanel from './features/customer/cart/components/OrderPanel';
+import AdminList from './features/admin/admins/components/AdminList';
+import AddAdminForm from './features/admin/admins/components/AddAdminForm';
+import AdminLoginForm from './features/auth/components/AdminLoginForm';
+import CustomerManagement from './features/admin/customers/components/CustomerManagement';
+import EditAdminForm from './features/admin/admins/components/EditAdminForm';
+import EditCustomerForm from './features/admin/customers/components/EditCustomerForm';
+import PaymentMethodManagement from './features/admin/payment-methods/components/PaymentMethodManagement';
+import EditPaymentMethodForm from './features/admin/payment-methods/components/EditPaymentMethodForm';
+import PublisherManagement from './features/admin/publishers/components/PublisherManagement';
+import EditPublisherForm from './features/admin/publishers/components/EditPublisherForm';
+import AuthorManagement from './features/admin/authors/components/AuthorManagement';
+import EditAuthorForm from './features/admin/authors/components/EditAuthorForm';
+import CategoryManagement from './features/admin/categories/components/CategoryManagement';
+import EditCategoryForm from './features/admin/categories/components/EditCategoryForm';
+import BookManagement from './features/admin/books/components/BookManagement';
+import EditBookForm from './features/admin/books/components/EditBookForm';
+import OrderManagement from './features/admin/orders/components/OrderManagement';
+import EditOrderForm from './features/admin/orders/components/EditOrderForm';
+import OrderDetailView from './features/admin/orders/components/OrderDetailView';
+import AdminLayout from './components/layout/AdminLayout/AdminLayout';
 import {
   formatCurrency,
-} from './components/bookData';
-import { getBookImageUrl } from './components/bookImage';
+} from './features/customer/home/components/bookData';
+import { getBookImageUrl } from './features/customer/home/components/bookImage';
+import { API_BASE_URL } from './services/api/apiConfig';
 
 const ALL_CATEGORIES = 'Tất cả';
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
+const PAGE_PATHS = {
+  home: '/', cart: '/cart', success: '/success', 'admin-login': '/admin/login', dashboard: '/admin/dashboard', admins: '/admin/admins', 'add-admin': '/admin/admins/new', 'edit-admin': '/admin/admins/edit', customers: '/admin/customers', 'edit-customer': '/admin/customers/edit', 'payment-methods': '/admin/payment-methods', 'edit-payment-method': '/admin/payment-methods/edit', publishers: '/admin/publishers', 'edit-publisher': '/admin/publishers/edit', authors: '/admin/authors', 'edit-author': '/admin/authors/edit', categories: '/admin/categories', 'edit-category': '/admin/categories/edit', books: '/admin/books', 'edit-book': '/admin/books/edit', orders: '/admin/orders', 'edit-order': '/admin/orders/edit', 'order-detail': '/admin/orders/detail',
+};
+const getPageFromPath = (pathname) => Object.entries(PAGE_PATHS).find(([, path]) => path === pathname)?.[0] || (pathname.startsWith('/admin') ? 'dashboard' : 'home');
 
 const toHomeBook = (book) => ({
   id: book.id,
@@ -67,7 +72,7 @@ const sortBooks = (bookList, sortBy) =>
   });
 
 function App() {
-  const [page, setPage] = useState('home');
+  const [page, setPage] = useState(() => getPageFromPath(window.location.pathname));
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORIES);
   const [sortBy, setSortBy] = useState('featured');
@@ -119,6 +124,12 @@ function App() {
 
   useEffect(() => {
     loadHomeData();
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => setPage(getPageFromPath(window.location.pathname));
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const categoryNames = useMemo(
@@ -201,19 +212,21 @@ function App() {
   };
 
   const handleNavigate = (nextPage) => {
+    const nextPath = PAGE_PATHS[nextPage] || PAGE_PATHS.home;
+    if (window.location.pathname !== nextPath) window.history.pushState({}, '', nextPath);
     setPage(nextPage);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleAdminLogin = (token) => {
     setAdminToken(token);
-    handleNavigate('admin');
+    handleNavigate('dashboard');
   };
 
   const handleAdminLogout = () => {
     localStorage.removeItem('adminToken');
     setAdminToken(null);
-    handleNavigate('admin-login');
+    handleNavigate('home');
   };
 
   const handleCheckoutSuccess = (orderTotal) => {
@@ -350,13 +363,13 @@ function App() {
         token={adminToken}
         onAdded={() => {
           setAdminListVersion((version) => version + 1);
-          handleNavigate('admin');
+          handleNavigate('admins');
         }}
       />
       <button
         className="admin-back-button"
         type="button"
-        onClick={() => handleNavigate('admin')}
+        onClick={() => handleNavigate('admins')}
       >
         Quay lại danh sách Admin
       </button>
@@ -369,6 +382,7 @@ function App() {
       <h1>Quản lý khách hàng</h1>
       <p>Theo dõi, thêm mới và cập nhật thông tin khách hàng.</p>
       <CustomerManagement
+        token={adminToken}
         onEdit={(customer) => {
           setSelectedCustomer(customer);
           handleNavigate('edit-customer');
@@ -379,7 +393,7 @@ function App() {
 
   const renderEditAdminPage = () => {
     if (!selectedAdmin) {
-      handleNavigate('admin');
+      handleNavigate('admins');
       return null;
     }
 
@@ -392,9 +406,9 @@ function App() {
           token={adminToken}
           onSaved={() => {
             setAdminListVersion((version) => version + 1);
-            handleNavigate('admin');
+            handleNavigate('admins');
           }}
-          onCancel={() => handleNavigate('admin')}
+          onCancel={() => handleNavigate('admins')}
         />
       </section>
     );
@@ -412,6 +426,7 @@ function App() {
         <h1>Sửa khách hàng</h1>
         <EditCustomerForm
           customer={selectedCustomer}
+          token={adminToken}
           onSaved={() => handleNavigate('customers')}
           onCancel={() => handleNavigate('customers')}
         />
@@ -554,11 +569,24 @@ function App() {
     return <section className="page-heading customer-page"><p className="eyebrow">Quản trị</p><h1>Chi tiết đơn hàng</h1><OrderDetailView orderId={selectedOrder.id} onBack={() => handleNavigate('orders')} /></section>;
   };
 
+  const renderDashboardPage = () => (
+    <section className="admin-dashboard">
+      <p className="eyebrow">Quản trị hệ thống</p>
+      <h1>Chào mừng đến với trang quản trị BookNest</h1>
+      <p>Sử dụng menu bên trái để quản lý tài khoản, khách hàng, dữ liệu sách, phương thức thanh toán và đơn hàng.</p>
+      <div className="admin-dashboard-actions">
+        <button type="button" onClick={() => handleNavigate('books')}>Quản lý sách</button>
+        <button type="button" onClick={() => handleNavigate('orders')}>Quản lý đơn hàng</button>
+      </div>
+    </section>
+  );
+
   const renderAdminArea = () => {
     if (!adminToken) {
       return <AdminLoginForm onLogin={handleAdminLogin} />;
     }
 
+    if (page === 'dashboard') return renderDashboardPage();
     if (page === 'add-admin') return renderAddAdminPage();
     if (page === 'customers') return renderCustomerPage();
     if (page === 'edit-admin') return renderEditAdminPage();
@@ -579,22 +607,23 @@ function App() {
     return renderAdminPage();
   };
 
+  const isAdminPage = page === 'admin-login' || window.location.pathname.startsWith('/admin');
+  const adminContent = renderAdminArea();
+
   return (
     <div className="bookstore">
-      <Header
+      {!isAdminPage && <Header
         cartCount={cartCount}
         currentPage={page}
         onNavigate={handleNavigate}
-        isAdminLoggedIn={Boolean(adminToken)}
-        onAdminLogout={handleAdminLogout}
-      />
+      />}
 
-      <main>
-        {(page === 'add-admin' || page === 'admin' || page === 'admin-login' || page === 'customers' || page === 'edit-admin' || page === 'edit-customer' || page === 'payment-methods' || page === 'edit-payment-method' || page === 'publishers' || page === 'edit-publisher' || page === 'authors' || page === 'edit-author' || page === 'categories' || page === 'edit-category' || page === 'books' || page === 'edit-book' || page === 'orders' || page === 'edit-order' || page === 'order-detail') && renderAdminArea()}
+      {isAdminPage && (adminToken ? <AdminLayout page={page} onNavigate={handleNavigate} onLogout={handleAdminLogout}>{adminContent}</AdminLayout> : <main>{adminContent}</main>)}
+      {!isAdminPage && <main>
         {page === 'cart' && renderCartPage()}
         {page === 'success' && renderSuccessPage()}
         {page === 'home' && renderHomePage()}
-      </main>
+      </main>}
     </div>
   );
 }

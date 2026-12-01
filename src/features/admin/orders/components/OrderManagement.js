@@ -5,7 +5,7 @@ import { API_BASE_URL } from '../../../../services/api/apiConfig';
 
 const formatCurrency = (amount) => Number(amount || 0).toLocaleString('vi-VN') + ' ₫';
 
-function OrderManagement({ onEdit, onViewDetail }) {
+function OrderManagement({ onEdit, onViewDetail, token }) {
   const [orders, setOrders] = useState([]);
   const [references, setReferences] = useState({ customers: [], admins: [], paymentMethods: [], books: [] });
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -17,8 +17,13 @@ function OrderManagement({ onEdit, onViewDetail }) {
     setLoading(true);
     setError('');
     try {
+      const authorizationHeaders = { Authorization: `Bearer ${token}` };
       const [ordersResponse, customersResponse, adminsResponse, paymentMethodsResponse, booksResponse] = await Promise.all([
-        fetch(`${API_BASE_URL}/orders`), fetch(`${API_BASE_URL}/customers`), fetch(`${API_BASE_URL}/admins`), fetch(`${API_BASE_URL}/payment-methods`), fetch(`${API_BASE_URL}/books`),
+        fetch(`${API_BASE_URL}/orders`),
+        fetch(`${API_BASE_URL}/customers`, { headers: authorizationHeaders }),
+        fetch(`${API_BASE_URL}/admins`, { headers: authorizationHeaders }),
+        fetch(`${API_BASE_URL}/payment-methods`),
+        fetch(`${API_BASE_URL}/books`),
       ]);
       if (![ordersResponse, customersResponse, adminsResponse, paymentMethodsResponse, booksResponse].every((response) => response.ok)) throw new Error('Không thể tải dữ liệu đơn hàng.');
       const [ordersData, customers, admins, paymentMethods, books] = await Promise.all([ordersResponse.json(), customersResponse.json(), adminsResponse.json(), paymentMethodsResponse.json(), booksResponse.json()]);
@@ -29,7 +34,7 @@ function OrderManagement({ onEdit, onViewDetail }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   useEffect(() => { loadData(); }, [loadData]);
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { API_BASE_URL } from '../../../../services/api/apiConfig';
+import { getBookImageUrl } from '../../../customer/home/components/bookImage';
 
 const orderStatuses = ['Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Hoàn thành', 'Đã hủy'];
 
@@ -110,7 +111,7 @@ function OrderForm({ order, customers, admins, paymentMethods, books, initialDet
       <div><h3>Sản phẩm trong đơn hàng</h3><p>Chọn sách và số lượng; tổng tiền được tính tự động.</p></div>
       <div className="order-product-controls"><select value={selectedBookId} onChange={(event) => setSelectedBookId(event.target.value)}><option value="">Chọn sản phẩm</option>{books.map((book) => <option key={book.id} value={book.id}>{book.bookName} — {Number(book.price || 0).toLocaleString('vi-VN')} ₫</option>)}</select><input type="number" min="1" value={selectedQuantity} onChange={(event) => setSelectedQuantity(event.target.value)} aria-label="Số lượng sản phẩm" /><button className="secondary-button" type="button" onClick={addBook} disabled={!selectedBookId}>Thêm sản phẩm</button></div>
       <div className="order-product-list">
-        {lineItems.map((item) => <div className="order-product-item" key={item.bookId}>{item.image && <img src={item.image} alt="" />}<div><strong>{item.bookName}</strong><span>{item.price.toLocaleString('vi-VN')} ₫ / cuốn</span></div><label>Số lượng<input type="number" min="1" value={item.quantity} onChange={(event) => updateItemQuantity(item.bookId, event.target.value)} /></label><div className="order-item-total"><span>Thành tiền</span><strong>{(item.price * item.quantity).toLocaleString('vi-VN')} ₫</strong></div><button className="icon-button" type="button" onClick={() => setLineItems((currentItems) => currentItems.filter((currentItem) => currentItem.bookId !== item.bookId))} aria-label={`Xóa ${item.bookName}`}>×</button></div>)}
+        {lineItems.map((item) => <div className="order-product-item" key={item.bookId}>{item.image && <img src={getBookImageUrl(item.image)} alt="" />}<div><strong>{item.bookName}</strong><span>{item.price.toLocaleString('vi-VN')} ₫ / cuốn</span></div><label>Số lượng<input type="number" min="1" value={item.quantity} onChange={(event) => updateItemQuantity(item.bookId, event.target.value)} /></label><div className="order-item-total"><span>Thành tiền</span><strong>{(item.price * item.quantity).toLocaleString('vi-VN')} ₫</strong></div><button className="icon-button" type="button" onClick={() => setLineItems((currentItems) => currentItems.filter((currentItem) => currentItem.bookId !== item.bookId))} aria-label={`Xóa ${item.bookName}`}>×</button></div>)}
         {!lineItems.length && <p className="order-product-empty">Chưa có sản phẩm. Hãy chọn sách ở phía trên.</p>}
       </div>
     </section>

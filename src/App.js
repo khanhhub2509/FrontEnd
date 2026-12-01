@@ -553,6 +553,7 @@ function App() {
       <h1>Quản lý đơn hàng</h1>
       <p>Theo dõi, tạo mới, cập nhật và xem chi tiết từng đơn hàng.</p>
       <OrderManagement
+        token={adminToken}
         onEdit={(order) => { setSelectedOrder(order); handleNavigate('edit-order'); }}
         onViewDetail={(order) => { setSelectedOrder(order); handleNavigate('order-detail'); }}
       />
@@ -561,7 +562,7 @@ function App() {
 
   const renderEditOrderPage = () => {
     if (!selectedOrder) { handleNavigate('orders'); return null; }
-    return <section className="page-heading customer-page"><p className="eyebrow">Quản trị</p><h1>Sửa đơn hàng</h1><EditOrderForm order={selectedOrder} onSaved={() => handleNavigate('orders')} onCancel={() => handleNavigate('orders')} /></section>;
+    return <section className="page-heading customer-page"><p className="eyebrow">Quản trị</p><h1>Sửa đơn hàng</h1><EditOrderForm order={selectedOrder} token={adminToken} onSaved={() => handleNavigate('orders')} onCancel={() => handleNavigate('orders')} /></section>;
   };
 
   const renderOrderDetailPage = () => {

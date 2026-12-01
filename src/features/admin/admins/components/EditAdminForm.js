@@ -38,7 +38,7 @@ function EditAdminForm({ admin, token, onSaved, onCancel }) {
       <label>Họ và tên<input value={form.fullName} onChange={(event) => setForm({ ...form, fullName: event.target.value })} required /></label>
       <label>Email<input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label>
       <label>Số điện thoại<input type="tel" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} required /></label>
-      <label>Mật khẩu mới<input type="password" minLength="6" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder="Để trống nếu không đổi mật khẩu" /></label>
+      {/* <label>Mật khẩu mới<input type="password" minLength="6" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder="Để trống nếu không đổi mật khẩu" /></label> */}
     </div>
     {error && <p className="admin-list-error" role="alert">{error}</p>}
     <div className="admin-form-actions"><button className="secondary-button" type="button" onClick={onCancel}>Hủy</button><button className="primary-button" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu thay đổi'}</button></div>

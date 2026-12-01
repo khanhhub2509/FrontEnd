@@ -42,7 +42,7 @@ function EditCustomerForm({ customer, token, onSaved, onCancel }) {
       <label>Email<input type="email" value={form.email} onChange={(event) => updateField('email', event.target.value)} required /></label>
       <label>Số điện thoại<input type="tel" value={form.phone} onChange={(event) => updateField('phone', event.target.value)} required /></label>
       <label>Địa chỉ<input value={form.address} onChange={(event) => updateField('address', event.target.value)} required /></label>
-      <label>Mật khẩu<input type="password" value={form.password} onChange={(event) => updateField('password', event.target.value)} required /></label>
+      {/* <label>Mật khẩu<input type="password" value={form.password} onChange={(event) => updateField('password', event.target.value)} required /></label> */}
     </div>
     {error && <p className="admin-list-error" role="alert">{error}</p>}
     <div className="admin-form-actions"><button className="secondary-button" type="button" onClick={onCancel}>Hủy</button><button className="primary-button" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu thay đổi'}</button></div>

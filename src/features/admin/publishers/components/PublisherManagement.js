@@ -17,7 +17,7 @@ const toPublisherPayload = (publisher) => ({
   phone: normalizePhone(publisher.phone),
 });
 
-function PublisherManagement({ onEdit }) {
+function PublisherManagement({ token, onEdit }) {
   const [publishers, setPublishers] = useState([]);
   const [form, setForm] = useState(emptyPublisher);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -57,7 +57,7 @@ function PublisherManagement({ onEdit }) {
     try {
       const response = await fetch(`${API_BASE_URL}/publishers/create`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(toPublisherPayload(form)),
       });
       if (!response.ok) throw new Error('Thêm nhà xuất bản thất bại.');
@@ -75,9 +75,9 @@ function PublisherManagement({ onEdit }) {
     setRemovingId(publisher.id);
     setError('');
     try {
-      const response = await fetch(`${API_BASE_URL}/publishers/${publisher.id}`, { method: 'DELETE' });
+      const response = await fetch(`${API_BASE_URL}/publishers/${publisher.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
       if (!response.ok) throw new Error('Xóa nhà xuất bản thất bại.');
-      setPublishers((currentItems) => currentItems.filter((item) => item.id !== publisher.id));
+      await loadPublishers();
     } catch (requestError) {
       setError(requestError.message || 'Xóa nhà xuất bản thất bại.');
     } finally {

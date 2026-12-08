@@ -12,7 +12,7 @@ const initialForm = (order) => ({
   paymentMethodId: order?.paymentMethod?.id?.toString() || '',
 });
 
-function OrderForm({ order, customers, admins, paymentMethods, books, initialDetails = [], onSaved, onCancel, compact = false }) {
+function OrderForm({ order, customers, admins, paymentMethods, books, initialDetails = [], token, onSaved, onCancel, compact = false }) {
   const [form, setForm] = useState(() => initialForm(order));
   const [selectedBookId, setSelectedBookId] = useState('');
   const [selectedQuantity, setSelectedQuantity] = useState('1');
@@ -67,7 +67,7 @@ function OrderForm({ order, customers, admins, paymentMethods, books, initialDet
     try {
       const response = await fetch(`${API_BASE_URL}/orders${order ? `/${order.id}` : '/create'}`, {
         method: order ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(payload),
       });
       if (!response.ok) throw new Error(order ? 'Cập nhật đơn hàng thất bại.' : 'Tạo đơn hàng thất bại.');
@@ -76,7 +76,7 @@ function OrderForm({ order, customers, admins, paymentMethods, books, initialDet
 
       if (order) {
         await Promise.all(initialDetails.map(async (detail) => {
-          const detailResponse = await fetch(`${API_BASE_URL}/order-details/${detail.id}`, { method: 'DELETE' });
+          const detailResponse = await fetch(`${API_BASE_URL}/order-details/${detail.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
           if (!detailResponse.ok) throw new Error('Không thể cập nhật chi tiết đơn hàng.');
         }));
       }
@@ -84,7 +84,7 @@ function OrderForm({ order, customers, admins, paymentMethods, books, initialDet
       await Promise.all(lineItems.map(async (item) => {
         const detailResponse = await fetch(`${API_BASE_URL}/order-details/create`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ quantity: item.quantity, price: item.price, book: { id: item.bookId }, order: { id: orderId } }),
         });
         if (!detailResponse.ok) throw new Error('Không thể lưu chi tiết đơn hàng.');

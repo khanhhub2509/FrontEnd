@@ -3,7 +3,7 @@ import BookForm from './BookForm';
 import { API_BASE_URL } from '../../../../services/api/apiConfig';
 
 
-function EditBookForm({ book, onSaved, onCancel }) {
+function EditBookForm({ book, token, onSaved, onCancel }) {
   const [references, setReferences] = useState({ categories: [], authors: [], publishers: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -25,7 +25,7 @@ function EditBookForm({ book, onSaved, onCancel }) {
   useEffect(() => { loadReferences(); }, [loadReferences]);
   if (loading) return <p className="admin-loading">Đang tải thông tin sách…</p>;
   if (error) return <><p className="admin-list-error" role="alert">{error}</p><button className="secondary-button" type="button" onClick={onCancel}>Quay lại</button></>;
-  return <BookForm book={book} {...references} onSaved={onSaved} onCancel={onCancel} />;
+  return <BookForm book={book} {...references} token={token} onSaved={onSaved} onCancel={onCancel} />;
 }
 
 export default EditBookForm;

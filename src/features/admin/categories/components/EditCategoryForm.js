@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { API_BASE_URL } from '../../../../services/api/apiConfig';
 
 
-function EditCategoryForm({ category, onSaved, onCancel }) {
+function EditCategoryForm({ category, token, onSaved, onCancel }) {
   const [name, setName] = useState(category.name || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -14,7 +14,7 @@ function EditCategoryForm({ category, onSaved, onCancel }) {
     try {
       const response = await fetch(`${API_BASE_URL}/categories/${category.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ name: name.trim() }),
       });
       if (!response.ok) throw new Error('Cập nhật danh mục thất bại.');

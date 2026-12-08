@@ -3,7 +3,7 @@ import { API_BASE_URL } from '../../../../services/api/apiConfig';
 
 const emptyPaymentMethod = { name: '' };
 
-function PaymentMethodManagement({ onEdit }) {
+function PaymentMethodManagement({ token, onEdit }) {
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [form, setForm] = useState(emptyPaymentMethod);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -45,7 +45,7 @@ function PaymentMethodManagement({ onEdit }) {
     try {
       const response = await fetch(`${API_BASE_URL}/payment-methods/create`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ name: form.name.trim() }),
       });
       if (!response.ok) throw new Error('Thêm phương thức thanh toán thất bại.');
@@ -67,9 +67,10 @@ function PaymentMethodManagement({ onEdit }) {
     try {
       const response = await fetch(`${API_BASE_URL}/payment-methods/${paymentMethod.id}`, {
         method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Xóa phương thức thanh toán thất bại.');
-      setPaymentMethods((currentItems) => currentItems.filter((item) => item.id !== paymentMethod.id));
+      await loadPaymentMethods();
     } catch (requestError) {
       setError(requestError.message || 'Xóa phương thức thanh toán thất bại.');
     } finally {

@@ -1,7 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders bookstore customer interface', () => {
+beforeEach(() => {
+  global.fetch = jest.fn((url) => Promise.resolve({
+    ok: true,
+    json: () => Promise.resolve(url.includes('/books')
+      ? [{ id: 1, bookName: 'Nhà giả kim', image: 'cover.jpg', price: 99000, quantity: 4, category: { name: 'Văn học' }, author: { name: 'Paulo Coelho' } }]
+      : [{ id: 1, name: 'Văn học' }]),
+  }));
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+test('renders bookstore customer interface', async () => {
   render(<App />);
 
   expect(
@@ -10,5 +21,5 @@ test('renders bookstore customer interface', () => {
     }),
   ).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: /Sách nổi bật/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /Đặt sách/i })).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: /Thêm vào giỏ/i })).toBeInTheDocument();
 });

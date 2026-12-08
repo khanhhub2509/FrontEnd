@@ -16,7 +16,7 @@ function EditOrderForm({ order, onSaved, onCancel, token }) {
         fetch(`${API_BASE_URL}/admins`, { headers: authorizationHeaders }),
         fetch(`${API_BASE_URL}/payment-methods`),
         fetch(`${API_BASE_URL}/books`),
-        fetch(`${API_BASE_URL}/order-details`),
+        fetch(`${API_BASE_URL}/order-details`, { headers: authorizationHeaders }),
       ]);
       if (![customersResponse, adminsResponse, paymentMethodsResponse, booksResponse, detailsResponse].every((response) => response.ok)) throw new Error('Không thể tải dữ liệu đơn hàng.');
       const [customers, admins, paymentMethods, books, details] = await Promise.all([customersResponse.json(), adminsResponse.json(), paymentMethodsResponse.json(), booksResponse.json(), detailsResponse.json()]);
@@ -27,7 +27,7 @@ function EditOrderForm({ order, onSaved, onCancel, token }) {
   useEffect(() => { loadReferences(); }, [loadReferences]);
   if (loading) return <p className="admin-loading">Đang tải thông tin đơn hàng…</p>;
   if (error) return <><p className="admin-list-error" role="alert">{error}</p><button className="secondary-button" type="button" onClick={onCancel}>Quay lại</button></>;
-  return <OrderForm order={order} {...references} initialDetails={initialDetails} onSaved={onSaved} onCancel={onCancel} />;
+  return <OrderForm order={order} {...references} initialDetails={initialDetails} token={token} onSaved={onSaved} onCancel={onCancel} />;
 }
 
 export default EditOrderForm;

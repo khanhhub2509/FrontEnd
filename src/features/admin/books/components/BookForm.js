@@ -13,7 +13,7 @@ const initialForm = (book) => ({
   publisherId: book?.publisher?.id?.toString() || '',
 });
 
-function BookForm({ book, categories, authors, publishers, onSaved, onCancel, compact = false }) {
+function BookForm({ book, categories, authors, publishers, token, onSaved, onCancel, compact = false }) {
   const [form, setForm] = useState(() => initialForm(book));
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(() => getBookImageUrl(book?.image));
@@ -48,9 +48,15 @@ function BookForm({ book, categories, authors, publishers, onSaved, onCancel, co
     try {
       const response = await fetch(`${API_BASE_URL}/books${book ? `/${book.id}` : '/create'}`, {
         method: book ? 'PUT' : 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body: payload,
       });
-      if (!response.ok) throw new Error(book ? 'Cập nhật sách thất bại.' : 'Thêm sách thất bại.');
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          throw new Error('Phiên đăng nhập không có quyền cập nhật sách. Vui lòng đăng nhập lại tài khoản quản trị.');
+        }
+        throw new Error(book ? 'Cập nhật sách thất bại.' : 'Thêm sách thất bại.');
+      }
       onSaved();
     } catch (requestError) {
       setError(requestError.message || 'Không thể lưu thông tin sách.');

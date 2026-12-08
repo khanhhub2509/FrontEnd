@@ -6,7 +6,7 @@ const navItems = [
   { href: '#support', label: 'Tư vấn', page: 'home' },
 ];
 
-function Header({ cartCount, currentPage, onNavigate }) {
+function Header({ cartCount, currentPage, onNavigate, customerUser, onCustomerLogout }) {
   const handleNavClick = (event, item) => {
     if (currentPage !== 'home') {
       event.preventDefault();
@@ -54,6 +54,11 @@ function Header({ cartCount, currentPage, onNavigate }) {
           >
             Giỏ hàng <Badge bg="light">{cartCount}</Badge>
           </Button>
+          {customerUser ? (
+            <div className="customer-menu"><span>Xin chào, {customerUser.fullName || customerUser.email}</span><Button className="customer-logout" type="button" onClick={onCustomerLogout}>Đăng xuất</Button></div>
+          ) : (
+            <Button className="customer-login-link" type="button" onClick={() => onNavigate('login')}>Đăng nhập</Button>
+          )}
         </Navbar.Collapse>
       </Container>
     </Navbar>

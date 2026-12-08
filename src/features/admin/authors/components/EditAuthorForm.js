@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { API_BASE_URL } from '../../../../services/api/apiConfig';
 
 
-function EditAuthorForm({ author, onSaved, onCancel }) {
+function EditAuthorForm({ author, token, onSaved, onCancel }) {
   const [name, setName] = useState(author.name || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -14,7 +14,7 @@ function EditAuthorForm({ author, onSaved, onCancel }) {
     try {
       const response = await fetch(`${API_BASE_URL}/authors/${author.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ name: name.trim() }),
       });
       if (!response.ok) throw new Error('Cập nhật tác giả thất bại.');

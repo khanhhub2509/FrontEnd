@@ -7,7 +7,7 @@ const formatPhoneForInput = (phone) => {
   return /^\d{9}$/.test(value) ? `0${value}` : value;
 };
 
-function EditPublisherForm({ publisher, onSaved, onCancel }) {
+function EditPublisherForm({ publisher, token, onSaved, onCancel }) {
   const [form, setForm] = useState({ name: publisher.name || '', email: publisher.email || '', phone: formatPhoneForInput(publisher.phone) });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -19,7 +19,7 @@ function EditPublisherForm({ publisher, onSaved, onCancel }) {
     try {
       const response = await fetch(`${API_BASE_URL}/publishers/${publisher.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ name: form.name.trim(), email: form.email.trim(), phone: normalizePhone(form.phone) }),
       });
       if (!response.ok) throw new Error('Cập nhật nhà xuất bản thất bại.');

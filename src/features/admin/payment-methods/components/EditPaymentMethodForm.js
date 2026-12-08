@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { API_BASE_URL } from '../../../../services/api/apiConfig';
 
 
-function EditPaymentMethodForm({ paymentMethod, onSaved, onCancel }) {
+function EditPaymentMethodForm({ paymentMethod, token, onSaved, onCancel }) {
   const [name, setName] = useState(paymentMethod.name || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -15,7 +15,7 @@ function EditPaymentMethodForm({ paymentMethod, onSaved, onCancel }) {
     try {
       const response = await fetch(`${API_BASE_URL}/payment-methods/${paymentMethod.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ name: name.trim() }),
       });
       if (!response.ok) throw new Error('Cập nhật phương thức thanh toán thất bại.');

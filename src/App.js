@@ -8,6 +8,9 @@ import OrderPanel from './features/customer/cart/components/OrderPanel';
 import AdminList from './features/admin/admins/components/AdminList';
 import AddAdminForm from './features/admin/admins/components/AddAdminForm';
 import AdminLoginForm from './features/auth/components/AdminLoginForm';
+import CustomerLoginForm from './features/auth/components/CustomerLoginForm';
+import CustomerRegisterForm from './features/auth/components/CustomerRegisterForm';
+import ForgotPasswordPage from './features/auth/components/ForgotPasswordPage';
 import CustomerManagement from './features/admin/customers/components/CustomerManagement';
 import EditAdminForm from './features/admin/admins/components/EditAdminForm';
 import EditCustomerForm from './features/admin/customers/components/EditCustomerForm';
@@ -33,7 +36,7 @@ import { API_BASE_URL } from './services/api/apiConfig';
 
 const ALL_CATEGORIES = 'Tất cả';
 const PAGE_PATHS = {
-  home: '/', cart: '/cart', success: '/success', 'admin-login': '/admin/login', dashboard: '/admin/dashboard', admins: '/admin/admins', 'add-admin': '/admin/admins/new', 'edit-admin': '/admin/admins/edit', customers: '/admin/customers', 'edit-customer': '/admin/customers/edit', 'payment-methods': '/admin/payment-methods', 'edit-payment-method': '/admin/payment-methods/edit', publishers: '/admin/publishers', 'edit-publisher': '/admin/publishers/edit', authors: '/admin/authors', 'edit-author': '/admin/authors/edit', categories: '/admin/categories', 'edit-category': '/admin/categories/edit', books: '/admin/books', 'edit-book': '/admin/books/edit', orders: '/admin/orders', 'edit-order': '/admin/orders/edit', 'order-detail': '/admin/orders/detail',
+  home: '/', cart: '/cart', success: '/success', login: '/login', register: '/register', 'forgot-password': '/forgot-password', 'admin-login': '/admin/login', dashboard: '/admin/dashboard', admins: '/admin/admins', 'add-admin': '/admin/admins/new', 'edit-admin': '/admin/admins/edit', customers: '/admin/customers', 'edit-customer': '/admin/customers/edit', 'payment-methods': '/admin/payment-methods', 'edit-payment-method': '/admin/payment-methods/edit', publishers: '/admin/publishers', 'edit-publisher': '/admin/publishers/edit', authors: '/admin/authors', 'edit-author': '/admin/authors/edit', categories: '/admin/categories', 'edit-category': '/admin/categories/edit', books: '/admin/books', 'edit-book': '/admin/books/edit', orders: '/admin/orders', 'edit-order': '/admin/orders/edit', 'order-detail': '/admin/orders/detail',
 };
 const getPageFromPath = (pathname) => Object.entries(PAGE_PATHS).find(([, path]) => path === pathname)?.[0] || (pathname.startsWith('/admin') ? 'dashboard' : 'home');
 
@@ -84,6 +87,11 @@ function App() {
   const [lastOrderTotal, setLastOrderTotal] = useState(0);
   const [adminListVersion, setAdminListVersion] = useState(0);
   const [adminToken, setAdminToken] = useState(() => localStorage.getItem('adminToken'));
+  const [customerToken, setCustomerToken] = useState(() => localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken'));
+  const [customerUser, setCustomerUser] = useState(() => {
+    const storedUser = localStorage.getItem('customerUser') || sessionStorage.getItem('customerUser');
+    try { return storedUser ? JSON.parse(storedUser) : null; } catch { return null; }
+  });
   const [selectedAdmin, setSelectedAdmin] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(null);
@@ -125,6 +133,34 @@ function App() {
   useEffect(() => {
     loadHomeData();
   }, []);
+
+  useEffect(() => {
+    if (!customerToken) return undefined;
+    let isActive = true;
+    const verifyCustomerSession = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/customer/auth/me`, { headers: { Authorization: `Bearer ${customerToken}` } });
+        if (!response.ok) throw new Error('Phiên đăng nhập không còn hợp lệ.');
+        const user = await response.json();
+        if (isActive) {
+          setCustomerUser(user);
+          const storage = localStorage.getItem('customerToken') ? localStorage : sessionStorage;
+          storage.setItem('customerUser', JSON.stringify(user));
+        }
+      } catch {
+        if (isActive) {
+          localStorage.removeItem('customerToken');
+          localStorage.removeItem('customerUser');
+          sessionStorage.removeItem('customerToken');
+          sessionStorage.removeItem('customerUser');
+          setCustomerToken(null);
+          setCustomerUser(null);
+        }
+      }
+    };
+    verifyCustomerSession();
+    return () => { isActive = false; };
+  }, [customerToken]);
 
   useEffect(() => {
     const handlePopState = () => setPage(getPageFromPath(window.location.pathname));
@@ -227,6 +263,25 @@ function App() {
     localStorage.removeItem('adminToken');
     setAdminToken(null);
     handleNavigate('home');
+  };
+
+  const handleCustomerLogin = (token, user, rememberMe) => {
+    const storage = rememberMe ? localStorage : sessionStorage;
+    storage.setItem('customerToken', token);
+    storage.setItem('customerUser', JSON.stringify(user));
+    setCustomerToken(token);
+    setCustomerUser(user);
+    handleNavigate('home');
+  };
+
+  const handleCustomerLogout = () => {
+    localStorage.removeItem('customerToken');
+    localStorage.removeItem('customerUser');
+    sessionStorage.removeItem('customerToken');
+    sessionStorage.removeItem('customerUser');
+    setCustomerToken(null);
+    setCustomerUser(null);
+    if (page !== 'home') handleNavigate('home');
   };
 
   const handleCheckoutSuccess = (orderTotal) => {
@@ -440,6 +495,7 @@ function App() {
       <h1>Quản lý phương thức thanh toán</h1>
       <p>Thêm, cập nhật hoặc xóa các phương thức thanh toán sử dụng khi tạo đơn hàng.</p>
       <PaymentMethodManagement
+        token={adminToken}
         onEdit={(paymentMethod) => {
           setSelectedPaymentMethod(paymentMethod);
           handleNavigate('edit-payment-method');
@@ -460,6 +516,7 @@ function App() {
         <h1>Sửa phương thức thanh toán</h1>
         <EditPaymentMethodForm
           paymentMethod={selectedPaymentMethod}
+          token={adminToken}
           onSaved={() => handleNavigate('payment-methods')}
           onCancel={() => handleNavigate('payment-methods')}
         />
@@ -472,7 +529,7 @@ function App() {
       <p className="eyebrow">Quản trị</p>
       <h1>Quản lý nhà xuất bản</h1>
       <p>Theo dõi và cập nhật thông tin các nhà xuất bản sách.</p>
-      <PublisherManagement onEdit={(publisher) => { setSelectedPublisher(publisher); handleNavigate('edit-publisher'); }} />
+      <PublisherManagement token={adminToken} onEdit={(publisher) => { setSelectedPublisher(publisher); handleNavigate('edit-publisher'); }} />
     </section>
   );
 
@@ -483,7 +540,7 @@ function App() {
     }
     return <section className="page-heading customer-page">
       <p className="eyebrow">Quản trị</p><h1>Sửa nhà xuất bản</h1>
-      <EditPublisherForm publisher={selectedPublisher} onSaved={() => handleNavigate('publishers')} onCancel={() => handleNavigate('publishers')} />
+      <EditPublisherForm publisher={selectedPublisher} token={adminToken} onSaved={() => handleNavigate('publishers')} onCancel={() => handleNavigate('publishers')} />
     </section>;
   };
 
@@ -492,7 +549,7 @@ function App() {
       <p className="eyebrow">Quản trị</p>
       <h1>Quản lý tác giả</h1>
       <p>Thêm, cập nhật hoặc xóa các tác giả hiển thị cùng sách.</p>
-      <AuthorManagement onEdit={(author) => { setSelectedAuthor(author); handleNavigate('edit-author'); }} />
+      <AuthorManagement token={adminToken} onEdit={(author) => { setSelectedAuthor(author); handleNavigate('edit-author'); }} />
     </section>
   );
 
@@ -503,7 +560,7 @@ function App() {
     }
     return <section className="page-heading customer-page">
       <p className="eyebrow">Quản trị</p><h1>Sửa tác giả</h1>
-      <EditAuthorForm author={selectedAuthor} onSaved={() => handleNavigate('authors')} onCancel={() => handleNavigate('authors')} />
+      <EditAuthorForm author={selectedAuthor} token={adminToken} onSaved={() => handleNavigate('authors')} onCancel={() => handleNavigate('authors')} />
     </section>;
   };
 
@@ -512,7 +569,7 @@ function App() {
       <p className="eyebrow">Quản trị</p>
       <h1>Quản lý danh mục</h1>
       <p>Thêm, cập nhật hoặc xóa các danh mục dùng để phân loại sách.</p>
-      <CategoryManagement onEdit={(category) => { setSelectedCategoryForEdit(category); handleNavigate('edit-category'); }} />
+      <CategoryManagement token={adminToken} onEdit={(category) => { setSelectedCategoryForEdit(category); handleNavigate('edit-category'); }} />
     </section>
   );
 
@@ -523,7 +580,7 @@ function App() {
     }
     return <section className="page-heading customer-page">
       <p className="eyebrow">Quản trị</p><h1>Sửa danh mục</h1>
-      <EditCategoryForm category={selectedCategoryForEdit} onSaved={() => handleNavigate('categories')} onCancel={() => handleNavigate('categories')} />
+      <EditCategoryForm category={selectedCategoryForEdit} token={adminToken} onSaved={() => handleNavigate('categories')} onCancel={() => handleNavigate('categories')} />
     </section>;
   };
 
@@ -532,7 +589,7 @@ function App() {
       <p className="eyebrow">Quản trị</p>
       <h1>Quản lý sách</h1>
       <p>Quản lý thông tin sách, tồn kho, giá bán và các đơn vị liên quan.</p>
-      <BookManagement onEdit={(book) => { setSelectedBook(book); handleNavigate('edit-book'); }} />
+      <BookManagement token={adminToken} onEdit={(book) => { setSelectedBook(book); handleNavigate('edit-book'); }} />
     </section>
   );
 
@@ -543,7 +600,7 @@ function App() {
     }
     return <section className="page-heading customer-page">
       <p className="eyebrow">Quản trị</p><h1>Sửa sách</h1>
-      <EditBookForm book={selectedBook} onSaved={() => handleNavigate('books')} onCancel={() => handleNavigate('books')} />
+      <EditBookForm book={selectedBook} token={adminToken} onSaved={() => handleNavigate('books')} onCancel={() => handleNavigate('books')} />
     </section>;
   };
 
@@ -617,12 +674,17 @@ function App() {
         cartCount={cartCount}
         currentPage={page}
         onNavigate={handleNavigate}
+        customerUser={customerUser}
+        onCustomerLogout={handleCustomerLogout}
       />}
 
       {isAdminPage && (adminToken ? <AdminLayout page={page} onNavigate={handleNavigate} onLogout={handleAdminLogout}>{adminContent}</AdminLayout> : <main>{adminContent}</main>)}
       {!isAdminPage && <main>
         {page === 'cart' && renderCartPage()}
         {page === 'success' && renderSuccessPage()}
+        {page === 'login' && <CustomerLoginForm onLogin={handleCustomerLogin} onNavigate={handleNavigate} />}
+        {page === 'register' && <CustomerRegisterForm onNavigate={handleNavigate} />}
+        {page === 'forgot-password' && <ForgotPasswordPage onNavigate={handleNavigate} />}
         {page === 'home' && renderHomePage()}
       </main>}
     </div>

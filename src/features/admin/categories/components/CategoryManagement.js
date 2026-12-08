@@ -3,7 +3,7 @@ import { API_BASE_URL } from '../../../../services/api/apiConfig';
 
 const emptyCategory = { name: '' };
 
-function CategoryManagement({ onEdit }) {
+function CategoryManagement({ token, onEdit }) {
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(emptyCategory);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -43,7 +43,7 @@ function CategoryManagement({ onEdit }) {
     try {
       const response = await fetch(`${API_BASE_URL}/categories/create`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ name: form.name.trim() }),
       });
       if (!response.ok) throw new Error('Thêm danh mục thất bại.');
@@ -61,9 +61,9 @@ function CategoryManagement({ onEdit }) {
     setRemovingId(category.id);
     setError('');
     try {
-      const response = await fetch(`${API_BASE_URL}/categories/${category.id}`, { method: 'DELETE' });
+      const response = await fetch(`${API_BASE_URL}/categories/${category.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
       if (!response.ok) throw new Error('Xóa danh mục thất bại.');
-      setCategories((currentCategories) => currentCategories.filter((item) => item.id !== category.id));
+      await loadCategories();
     } catch (requestError) {
       setError(requestError.message || 'Xóa danh mục thất bại.');
     } finally {

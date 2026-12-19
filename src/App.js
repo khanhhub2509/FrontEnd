@@ -624,7 +624,7 @@ function App() {
 
   const renderOrderDetailPage = () => {
     if (!selectedOrder) { handleNavigate('orders'); return null; }
-    return <section className="page-heading customer-page"><p className="eyebrow">Quản trị</p><h1>Chi tiết đơn hàng</h1><OrderDetailView orderId={selectedOrder.id} onBack={() => handleNavigate('orders')} /></section>;
+    return <section className="page-heading customer-page"><p className="eyebrow">Quản trị</p><h1>Chi tiết đơn hàng</h1><OrderDetailView orderId={selectedOrder.id} token={adminToken} onBack={() => handleNavigate('orders')} /></section>;
   };
 
   const renderDashboardPage = () => (

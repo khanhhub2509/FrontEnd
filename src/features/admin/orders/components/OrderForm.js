@@ -63,6 +63,16 @@ function OrderForm({ order, customers, admins, paymentMethods, books, initialDet
       customer: { id: Number(form.customerId) },
       admin: { id: Number(form.adminId) },
       paymentMethod: { id: Number(form.paymentMethodId) },
+      // Khi tạo mới, gửi cả đơn hàng và các dòng sản phẩm trong một yêu cầu.
+      // Backend lưu chúng trong cùng giao dịch, nên sẽ không còn đơn hàng được
+      // tạo thành công nhưng chi tiết đơn hàng lại thất bại.
+      ...(!order && {
+        orderDetails: lineItems.map((item) => ({
+          quantity: item.quantity,
+          price: item.price,
+          book: { id: item.bookId },
+        })),
+      }),
     };
     try {
       const response = await fetch(`${API_BASE_URL}/orders${order ? `/${order.id}` : '/create'}`, {
@@ -81,7 +91,9 @@ function OrderForm({ order, customers, admins, paymentMethods, books, initialDet
         }));
       }
 
-      await Promise.all(lineItems.map(async (item) => {
+      // Các chi tiết của đơn mới đã được lưu kèm ở API /orders/create.
+      // Với đơn đang chỉnh sửa, giữ luồng thay thế chi tiết hiện có.
+      if (order) await Promise.all(lineItems.map(async (item) => {
         const detailResponse = await fetch(`${API_BASE_URL}/order-details/create`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

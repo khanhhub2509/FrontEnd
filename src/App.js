@@ -5,6 +5,8 @@ import FeaturedBooks from './features/customer/home/components/FeaturedBooks';
 import Header from './features/customer/home/components/Header';
 import Hero from './features/customer/home/components/Hero';
 import OrderPanel from './features/customer/cart/components/OrderPanel';
+import OrderHistory from './features/customer/orders/components/OrderHistory';
+import CustomerOrderDetail from './features/customer/orders/components/CustomerOrderDetail';
 import AdminList from './features/admin/admins/components/AdminList';
 import AddAdminForm from './features/admin/admins/components/AddAdminForm';
 import AdminLoginForm from './features/auth/components/AdminLoginForm';
@@ -35,10 +37,22 @@ import { getBookImageUrl } from './features/customer/home/components/bookImage';
 import { API_BASE_URL } from './services/api/apiConfig';
 
 const ALL_CATEGORIES = 'Tất cả';
+const CART_STORAGE_KEY = 'booknest.cart';
 const PAGE_PATHS = {
-  home: '/', cart: '/cart', success: '/success', login: '/login', register: '/register', 'forgot-password': '/forgot-password', 'admin-login': '/admin/login', dashboard: '/admin/dashboard', admins: '/admin/admins', 'add-admin': '/admin/admins/new', 'edit-admin': '/admin/admins/edit', customers: '/admin/customers', 'edit-customer': '/admin/customers/edit', 'payment-methods': '/admin/payment-methods', 'edit-payment-method': '/admin/payment-methods/edit', publishers: '/admin/publishers', 'edit-publisher': '/admin/publishers/edit', authors: '/admin/authors', 'edit-author': '/admin/authors/edit', categories: '/admin/categories', 'edit-category': '/admin/categories/edit', books: '/admin/books', 'edit-book': '/admin/books/edit', orders: '/admin/orders', 'edit-order': '/admin/orders/edit', 'order-detail': '/admin/orders/detail',
+  home: '/', cart: '/cart', success: '/success', 'my-orders': '/orders', 'my-order-detail': '/orders/detail', login: '/login', register: '/register', 'forgot-password': '/forgot-password', 'admin-login': '/admin/login', dashboard: '/admin/dashboard', admins: '/admin/admins', 'add-admin': '/admin/admins/new', 'edit-admin': '/admin/admins/edit', customers: '/admin/customers', 'edit-customer': '/admin/customers/edit', 'payment-methods': '/admin/payment-methods', 'edit-payment-method': '/admin/payment-methods/edit', publishers: '/admin/publishers', 'edit-publisher': '/admin/publishers/edit', authors: '/admin/authors', 'edit-author': '/admin/authors/edit', categories: '/admin/categories', 'edit-category': '/admin/categories/edit', books: '/admin/books', 'edit-book': '/admin/books/edit', orders: '/admin/orders', 'edit-order': '/admin/orders/edit', 'order-detail': '/admin/orders/detail',
 };
 const getPageFromPath = (pathname) => Object.entries(PAGE_PATHS).find(([, path]) => path === pathname)?.[0] || (pathname.startsWith('/admin') ? 'dashboard' : 'home');
+const getCustomerOrderIdFromUrl = () => {
+  const value = Number(new URLSearchParams(window.location.search).get('id'));
+  return Number.isInteger(value) && value > 0 ? value : null;
+};
+
+const loadCart = () => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
+    return Array.isArray(stored) ? stored.filter((item) => Number.isInteger(item?.id) && item.quantity > 0 && Number.isFinite(item.price)) : [];
+  } catch { return []; }
+};
 
 const toHomeBook = (book) => ({
   id: book.id,
@@ -79,12 +93,13 @@ function App() {
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORIES);
   const [sortBy, setSortBy] = useState('featured');
-  const [cartItems, setCartItems] = useState([]);
+  const [cartItems, setCartItems] = useState(loadCart);
   const [homeBooks, setHomeBooks] = useState([]);
   const [homeCategories, setHomeCategories] = useState([]);
   const [isHomeLoading, setIsHomeLoading] = useState(true);
   const [homeError, setHomeError] = useState('');
   const [lastOrderTotal, setLastOrderTotal] = useState(0);
+  const [lastOrderId, setLastOrderId] = useState(null);
   const [adminListVersion, setAdminListVersion] = useState(0);
   const [adminToken, setAdminToken] = useState(() => localStorage.getItem('adminToken'));
   const [customerToken, setCustomerToken] = useState(() => localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken'));
@@ -100,6 +115,7 @@ function App() {
   const [selectedCategoryForEdit, setSelectedCategoryForEdit] = useState(null);
   const [selectedBook, setSelectedBook] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [selectedCustomerOrderId, setSelectedCustomerOrderId] = useState(getCustomerOrderIdFromUrl);
 
   const loadHomeData = async () => {
     setIsHomeLoading(true);
@@ -112,7 +128,7 @@ function App() {
       ]);
 
       if (!booksResponse.ok || !categoriesResponse.ok) {
-        throw new Error('Không thể tải sách và danh mục từ máy chủ.');
+        throw new Error('Không thể tải sách và thể loại từ máy chủ.');
       }
 
       const [bookData, categoryData] = await Promise.all([
@@ -133,6 +149,10 @@ function App() {
   useEffect(() => {
     loadHomeData();
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+  }, [cartItems]);
 
   useEffect(() => {
     if (!customerToken) return undefined;
@@ -163,7 +183,10 @@ function App() {
   }, [customerToken]);
 
   useEffect(() => {
-    const handlePopState = () => setPage(getPageFromPath(window.location.pathname));
+    const handlePopState = () => {
+      setPage(getPageFromPath(window.location.pathname));
+      setSelectedCustomerOrderId(getCustomerOrderIdFromUrl());
+    };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
@@ -179,7 +202,7 @@ function App() {
   const visibleBooks = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
-    // Lọc sách theo danh mục và từ khóa, sau đó sắp xếp theo lựa chọn của người dùng.
+    // Lọc sách theo thể loại và từ khóa, sau đó sắp xếp theo lựa chọn của người dùng.
     const filteredBooks = homeBooks.filter((book) => {
       const matchesCategory =
         selectedCategory === ALL_CATEGORIES || book.category === selectedCategory;
@@ -195,46 +218,36 @@ function App() {
     return sortBooks(filteredBooks, sortBy);
   }, [homeBooks, query, selectedCategory, sortBy]);
 
-  // Ghép bookId trong giỏ với dữ liệu sách đầy đủ để OrderPanel có đủ thông tin hiển thị.
-  const detailedCartItems = cartItems
-    .map((item) => {
-      const book = homeBooks.find((currentBook) => currentBook.id === item.bookId);
-      return book ? { ...book, quantity: item.quantity } : null;
-    })
-    .filter(Boolean);
-
   const handleAddToCart = (book) => {
+    if (book.stock < 1) return;
     setCartItems((currentItems) => {
-      const existingItem = currentItems.find((item) => item.bookId === book.id);
+      const existingItem = currentItems.find((item) => item.id === book.id);
 
       if (existingItem) {
         return currentItems.map((item) =>
-          item.bookId === book.id
+          item.id === book.id
             ? { ...item, quantity: Math.min(item.quantity + 1, book.stock) }
             : item,
         );
       }
 
-      return [...currentItems, { bookId: book.id, quantity: 1 }];
+      return [...currentItems, { id: book.id, title: book.title, image: book.image, price: book.price, quantity: 1 }];
     });
   };
 
-  const handleUpdateQuantity = (bookId, direction) => {
+  const handleUpdateQuantity = (bookId, change) => {
     setCartItems((currentItems) =>
       currentItems
         .map((item) => {
-          if (item.bookId !== bookId) {
+          if (item.id !== bookId) {
             return item;
           }
 
           const book = homeBooks.find((currentBook) => currentBook.id === bookId);
-          const nextQuantity =
-            direction === 'increase' ? item.quantity + 1 : item.quantity - 1;
-
-          // Giữ số lượng trong khoảng hợp lệ: không âm và không vượt quá tồn kho.
+          const nextQuantity = item.quantity + change;
           return {
             ...item,
-            quantity: Math.max(0, Math.min(nextQuantity, book?.stock || 1)),
+            quantity: Math.max(0, Math.min(nextQuantity, book?.stock ?? item.quantity)),
           };
         })
         .filter((item) => item.quantity > 0),
@@ -243,14 +256,26 @@ function App() {
 
   const handleRemoveItem = (bookId) => {
     setCartItems((currentItems) =>
-      currentItems.filter((item) => item.bookId !== bookId),
+      currentItems.filter((item) => item.id !== bookId),
     );
   };
+
+  const handleClearCart = () => setCartItems([]);
 
   const handleNavigate = (nextPage) => {
     const nextPath = PAGE_PATHS[nextPage] || PAGE_PATHS.home;
     if (window.location.pathname !== nextPath) window.history.pushState({}, '', nextPath);
     setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleViewCustomerOrder = (orderId) => {
+    const normalizedId = Number(orderId);
+    if (!Number.isInteger(normalizedId) || normalizedId < 1) return;
+    const nextPath = `${PAGE_PATHS['my-order-detail']}?id=${normalizedId}`;
+    window.history.pushState({}, '', nextPath);
+    setSelectedCustomerOrderId(normalizedId);
+    setPage('my-order-detail');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -284,9 +309,11 @@ function App() {
     if (page !== 'home') handleNavigate('home');
   };
 
-  const handleCheckoutSuccess = (orderTotal) => {
-    setLastOrderTotal(orderTotal);
+  const handleCheckoutSuccess = (order) => {
+    setLastOrderTotal(order.totalAmount || 0);
+    setLastOrderId(order.orderId || null);
     setCartItems([]);
+    localStorage.removeItem(CART_STORAGE_KEY);
     handleNavigate('success');
   };
 
@@ -358,11 +385,16 @@ function App() {
       </div>
 
       <OrderPanel
-        items={detailedCartItems}
+        items={cartItems}
         formatCurrency={formatCurrency}
+        token={customerToken}
+        customerUser={customerUser}
+        onClearCart={handleClearCart}
+        onContinueShopping={() => handleNavigate('home')}
         onRemoveItem={handleRemoveItem}
         onUpdateQuantity={handleUpdateQuantity}
         onCheckoutSuccess={handleCheckoutSuccess}
+        onRequireLogin={() => handleNavigate('login')}
       />
     </section>
   );
@@ -375,6 +407,7 @@ function App() {
         <h1>Cảm ơn bạn đã đặt sách tại BookNest</h1>
         <p>
           Đơn hàng trị giá {formatCurrency(lastOrderTotal)} đã được ghi nhận.
+          {lastOrderId ? ` Mã đơn hàng: #${lastOrderId}.` : ''}
           BookNest sẽ liên hệ xác nhận và giao sách trong thời gian sớm nhất.
         </p>
         <button
@@ -384,6 +417,7 @@ function App() {
         >
           Tiếp tục mua sách
         </button>
+        <button className="btn continue-shopping" type="button" onClick={() => handleNavigate('my-orders')}>Xem lịch sử đơn hàng</button>
       </div>
     </section>
   );
@@ -567,8 +601,8 @@ function App() {
   const renderCategoriesPage = () => (
     <section className="page-heading customer-page">
       <p className="eyebrow">Quản trị</p>
-      <h1>Quản lý danh mục</h1>
-      <p>Thêm, cập nhật hoặc xóa các danh mục dùng để phân loại sách.</p>
+      <h1>Quản lý thể loại</h1>
+      <p>Thêm, cập nhật hoặc xóa các thể loại dùng để phân loại sách.</p>
       <CategoryManagement token={adminToken} onEdit={(category) => { setSelectedCategoryForEdit(category); handleNavigate('edit-category'); }} />
     </section>
   );
@@ -579,7 +613,7 @@ function App() {
       return null;
     }
     return <section className="page-heading customer-page">
-      <p className="eyebrow">Quản trị</p><h1>Sửa danh mục</h1>
+      <p className="eyebrow">Quản trị</p><h1>Sửa thể loại</h1>
       <EditCategoryForm category={selectedCategoryForEdit} token={adminToken} onSaved={() => handleNavigate('categories')} onCancel={() => handleNavigate('categories')} />
     </section>;
   };
@@ -682,6 +716,8 @@ function App() {
       {!isAdminPage && <main>
         {page === 'cart' && renderCartPage()}
         {page === 'success' && renderSuccessPage()}
+        {page === 'my-orders' && <OrderHistory formatCurrency={formatCurrency} token={customerToken} onContinueShopping={() => handleNavigate('home')} onViewOrder={handleViewCustomerOrder} />}
+        {page === 'my-order-detail' && <CustomerOrderDetail formatCurrency={formatCurrency} token={customerToken} orderId={selectedCustomerOrderId} onBack={() => handleNavigate('my-orders')} />}
         {page === 'login' && <CustomerLoginForm onLogin={handleCustomerLogin} onNavigate={handleNavigate} />}
         {page === 'register' && <CustomerRegisterForm onNavigate={handleNavigate} />}
         {page === 'forgot-password' && <ForgotPasswordPage onNavigate={handleNavigate} />}

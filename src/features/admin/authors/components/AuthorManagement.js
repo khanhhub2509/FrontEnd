@@ -74,7 +74,7 @@ function AuthorManagement({ token, onEdit }) {
   return (
     <section className="customer-directory" aria-label="Quản lý tác giả">
       <div className="customer-directory-header">
-        <div><p className="eyebrow">Danh mục sách</p><h2>Tác giả</h2></div>
+        <div><p className="eyebrow">Thể loại sách</p><h2>Tác giả</h2></div>
         <div className="customer-header-actions"><button className="primary-button" type="button" onClick={() => { setError(''); setIsFormOpen(true); }}>Thêm tác giả</button></div>
       </div>
 

@@ -1,49 +1,40 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button, Form } from 'react-bootstrap';
+import { checkout, getApiErrorMessage, getPaymentMethods } from '../services/checkoutApi';
 
-const voucherCodes = {
-  BOOK10: 0.1,
-  FREESHIP: 0.05,
-};
+const phonePattern = /^[0-9+()\s-]{8,20}$/;
 
-const shippingFees = {
-  express: 25000,
-  standard: 12000,
-};
-
-function OrderPanel({
-  formatCurrency,
-  items,
-  onCheckoutSuccess,
-  onRemoveItem,
-  onUpdateQuantity,
-}) {
-  const [voucher, setVoucher] = useState('BOOK10');
+function OrderPanel({ customerUser, formatCurrency, items, onClearCart, onContinueShopping, onCheckoutSuccess, onRemoveItem, onUpdateQuantity, onRequireLogin, token }) {
   const [customer, setCustomer] = useState({
     name: '',
     phone: '',
     address: '',
-    method: 'standard',
+    paymentMethodId: '',
   });
+  const [paymentMethods, setPaymentMethods] = useState([]);
+  const [paymentError, setPaymentError] = useState('');
   const [checkoutStatus, setCheckoutStatus] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Tạm tính bằng tổng giá từng sách nhân với số lượng trong giỏ.
+  useEffect(() => {
+    setCustomer((current) => ({ ...current, name: current.name || customerUser?.fullName || '', phone: current.phone || customerUser?.phone || '', address: current.address || customerUser?.address || '' }));
+  }, [customerUser]);
+
+  useEffect(() => {
+    let active = true;
+    getPaymentMethods().then(({ data }) => {
+      if (!active) return;
+      const methods = Array.isArray(data) ? data : [];
+      setPaymentMethods(methods);
+      setCustomer((current) => ({ ...current, paymentMethodId: current.paymentMethodId || String(methods[0]?.id || '') }));
+    }).catch(() => active && setPaymentError('Không thể tải phương thức thanh toán. Vui lòng thử lại sau.'));
+    return () => { active = false; };
+  }, []);
+
   const subtotal = useMemo(
     () => items.reduce((total, item) => total + item.price * item.quantity, 0),
     [items],
   );
-
-  // Chuẩn hóa mã giảm giá để người dùng nhập chữ hoa/thường đều được áp dụng.
-  const normalizedVoucher = voucher.trim().toUpperCase();
-  const discountRate = voucherCodes[normalizedVoucher] || 0;
-
-  // Làm tròn tiền giảm để tổng đơn luôn là số nguyên VND.
-  const discount = Math.round(subtotal * discountRate);
-  const shippingFee = shippingFees[customer.method] || shippingFees.standard;
-
-  // Chỉ cộng phí vận chuyển khi giỏ có sản phẩm và chặn tổng tiền không xuống dưới 0.
-  const payableShippingFee = items.length ? shippingFee : 0;
-  const total = Math.max(0, subtotal - discount + payableShippingFee);
 
   const handleCustomerChange = (field, value) => {
     setCustomer((currentCustomer) => ({
@@ -52,40 +43,43 @@ function OrderPanel({
     }));
   };
 
-  const handleCheckout = (event) => {
+  const handleCheckout = async (event) => {
     event.preventDefault();
-
-    if (!items.length) {
-      setCheckoutStatus('Vui lòng thêm ít nhất một cuốn sách vào giỏ.');
-      return;
-    }
-
-    if (!customer.name.trim() || !customer.phone.trim() || !customer.address.trim()) {
-      setCheckoutStatus('Vui lòng nhập đủ tên, số điện thoại và địa chỉ nhận hàng.');
-      return;
-    }
-
-    onCheckoutSuccess(total);
+    setCheckoutStatus('');
+    if (!items.length) { setCheckoutStatus('Giỏ hàng đang trống. Vui lòng thêm sách trước khi đặt hàng.'); return; }
+    if (!token) { setCheckoutStatus('Vui lòng đăng nhập trước khi đặt hàng.'); onRequireLogin(); return; }
+    if (!customer.name.trim() || !customer.address.trim() || !phonePattern.test(customer.phone.trim())) { setCheckoutStatus('Vui lòng nhập họ tên, địa chỉ và số điện thoại hợp lệ.'); return; }
+    if (!customer.paymentMethodId) { setCheckoutStatus('Vui lòng chọn phương thức thanh toán.'); return; }
+    if (items.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1)) { setCheckoutStatus('Số lượng sách trong giỏ hàng không hợp lệ.'); return; }
+    setIsSubmitting(true);
+    try {
+      const { data } = await checkout(token, { shippingAddress: customer.address.trim(), phone: customer.phone.trim(), paymentMethodId: Number(customer.paymentMethodId), items: items.map((item) => ({ productId: item.id, quantity: item.quantity })) });
+      onCheckoutSuccess(data);
+    } catch (error) {
+      setCheckoutStatus(getApiErrorMessage(error));
+    } finally { setIsSubmitting(false); }
   };
 
   return (
     <aside className="order-panel">
-      <h2>Đơn hàng của bạn</h2>
+      <div className="cart-panel-heading"><h2>Đơn hàng của bạn</h2>{items.length > 0 && <Button variant="link" type="button" onClick={onClearCart}>Xóa tất cả</Button>}</div>
 
       <div className="cart-list">
         {items.length > 0 ? (
           items.map((item) => (
-            <div className="order-item" key={item.id}>
+            <article className="order-item" key={item.id}>
+              <img src={item.image} alt={item.title} className="cart-item-image" />
               <div>
                 <strong>{item.title}</strong>
-                <span>{formatCurrency(item.price)}</span>
+                <span>{formatCurrency(item.price)} × {item.quantity}</span>
+                <b>{formatCurrency(item.price * item.quantity)}</b>
               </div>
 
               <div className="quantity-control">
                 <Button
                   type="button"
                   aria-label={`Giảm số lượng ${item.title}`}
-                  onClick={() => onUpdateQuantity(item.id, 'decrease')}
+                  onClick={() => onUpdateQuantity(item.id, -1)} disabled={isSubmitting}
                 >
                   -
                 </Button>
@@ -93,7 +87,7 @@ function OrderPanel({
                 <Button
                   type="button"
                   aria-label={`Tăng số lượng ${item.title}`}
-                  onClick={() => onUpdateQuantity(item.id, 'increase')}
+                  onClick={() => onUpdateQuantity(item.id, 1)} disabled={isSubmitting}
                 >
                   +
                 </Button>
@@ -101,45 +95,28 @@ function OrderPanel({
                   className="remove-button"
                   type="button"
                   aria-label={`Xóa ${item.title}`}
-                  onClick={() => onRemoveItem(item.id)}
+                  onClick={() => onRemoveItem(item.id)} disabled={isSubmitting}
                 >
-                  x
+                  Xóa
                 </Button>
               </div>
-            </div>
+            </article>
           ))
         ) : (
           <p className="empty-message">Giỏ hàng đang trống.</p>
         )}
       </div>
 
+      <Button variant="outline-secondary" type="button" className="continue-shopping" onClick={onContinueShopping}>← Tiếp tục mua sắm</Button>
       <Form className="checkout-form" onSubmit={handleCheckout}>
-        <Form.Group controlId="voucher-code">
-          <Form.Label>Mã giảm giá</Form.Label>
-          <Form.Control
-            type="text"
-            value={voucher}
-            onChange={(event) => setVoucher(event.target.value)}
-            placeholder="BOOK10 hoặc FREESHIP"
-          />
-        </Form.Group>
-
         <div className="bill-summary">
           <div>
             <span>Tạm tính</span>
             <strong>{formatCurrency(subtotal)}</strong>
           </div>
-          <div>
-            <span>Giảm giá</span>
-            <strong>-{formatCurrency(discount)}</strong>
-          </div>
-          <div>
-            <span>Vận chuyển</span>
-            <strong>{formatCurrency(payableShippingFee)}</strong>
-          </div>
           <div className="total">
-            <span>Tổng cộng</span>
-            <strong>{formatCurrency(total)}</strong>
+            <span>Tổng tiền</span>
+            <strong>{formatCurrency(subtotal)}</strong>
           </div>
         </div>
 
@@ -149,7 +126,7 @@ function OrderPanel({
             type="text"
             value={customer.name}
             onChange={(event) => handleCustomerChange('name', event.target.value)}
-            placeholder="Nguyễn Minh Anh"
+            placeholder="Nguyễn Minh Anh" disabled={isSubmitting} required
           />
         </Form.Group>
 
@@ -159,7 +136,7 @@ function OrderPanel({
             type="tel"
             value={customer.phone}
             onChange={(event) => handleCustomerChange('phone', event.target.value)}
-            placeholder="090..."
+            placeholder="090..." disabled={isSubmitting} required
           />
         </Form.Group>
 
@@ -170,25 +147,27 @@ function OrderPanel({
             rows={2}
             value={customer.address}
             onChange={(event) => handleCustomerChange('address', event.target.value)}
-            placeholder="Số nhà, đường, phường/xã, quận/huyện"
+            placeholder="Số nhà, đường, phường/xã, quận/huyện" disabled={isSubmitting} required
           />
         </Form.Group>
 
-        <Form.Group controlId="shipping-method">
-          <Form.Label>Phương thức giao hàng</Form.Label>
+        <Form.Group controlId="payment-method">
+          <Form.Label>Phương thức thanh toán</Form.Label>
           <Form.Select
-            value={customer.method}
-            onChange={(event) => handleCustomerChange('method', event.target.value)}
+            value={customer.paymentMethodId}
+            onChange={(event) => handleCustomerChange('paymentMethodId', event.target.value)}
+            disabled={isSubmitting || !paymentMethods.length} required
           >
-            <option value="standard">Tiêu chuẩn - 12.000đ</option>
-            <option value="express">Nhanh trong ngày - 25.000đ</option>
+            <option value="">Chọn phương thức thanh toán</option>
+            {paymentMethods.map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
           </Form.Select>
         </Form.Group>
 
-        {checkoutStatus ? <p className="checkout-status">{checkoutStatus}</p> : null}
+        {paymentError ? <p className="checkout-status error" role="alert">{paymentError}</p> : null}
+        {checkoutStatus ? <p className="checkout-status error" role="alert">{checkoutStatus}</p> : null}
 
-        <Button type="submit" className="checkout-button">
-          Đặt sách
+        <Button type="submit" className="checkout-button" disabled={isSubmitting || !items.length || Boolean(paymentError)}>
+          {isSubmitting ? 'Đang đặt hàng…' : 'Tiến hành đặt hàng'}
         </Button>
       </Form>
     </aside>

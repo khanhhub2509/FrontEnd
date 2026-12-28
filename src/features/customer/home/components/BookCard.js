@@ -44,8 +44,8 @@ function BookCard({ book, formatCurrency, onAddToCart }) {
           <span>
             <strong>{formatCurrency(price)}</strong>
           </span>
-          <Button type="button" onClick={() => onAddToCart(book)}>
-            Thêm vào giỏ
+          <Button type="button" onClick={() => onAddToCart(book)} disabled={stock < 1}>
+            {stock < 1 ? 'Hết hàng' : 'Thêm vào giỏ'}
           </Button>
         </div>
       </Card.Body>

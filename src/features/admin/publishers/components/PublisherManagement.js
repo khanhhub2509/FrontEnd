@@ -88,7 +88,7 @@ function PublisherManagement({ token, onEdit }) {
   return (
     <section className="customer-directory" aria-label="Quản lý nhà xuất bản">
       <div className="customer-directory-header">
-        <div><p className="eyebrow">Danh mục sách</p><h2>Nhà xuất bản</h2></div>
+        <div><p className="eyebrow">Thể loại sách</p><h2>Nhà xuất bản</h2></div>
         <div className="customer-header-actions"><button className="primary-button" type="button" onClick={() => { setError(''); setIsFormOpen(true); }}>Thêm nhà xuất bản</button></div>
       </div>
 

@@ -72,7 +72,7 @@ function FeaturedBooks({
       ) : (
         <div className="empty-state">
           <strong>Chưa tìm thấy sách phù hợp</strong>
-          <span>Thử đổi từ khóa hoặc chọn lại danh mục khác.</span>
+          <span>Thử đổi từ khóa hoặc chọn lại thể loại khác.</span>
         </div>
       )}
     </div>

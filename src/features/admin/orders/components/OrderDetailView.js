@@ -101,6 +101,7 @@ function OrderDetailView({ orderId, token, onBack }) {
   const items = (Array.isArray(order.items) ? order.items : Array.isArray(order.orderDetails) ? order.orderDetails : []).map(normalizeItem);
   const subtotal = order.subtotal ?? items.reduce((total, item) => total + Number(item.lineTotal || 0), 0);
   const isLocked = order.status === 'Hoàn thành' || order.status === 'Đã hủy';
+  const canCancel = order.status === 'Chờ xác nhận';
 
   return <section className="order-detail-card">
     <div className="order-detail-heading">
@@ -110,7 +111,7 @@ function OrderDetailView({ orderId, token, onBack }) {
 
     <section className="order-status-actions" aria-label="Cập nhật trạng thái đơn hàng">
       <div><h3>Thao tác đơn hàng</h3><p>Hệ thống sẽ tự chuyển đơn hàng sang trạng thái kế tiếp theo đúng quy trình.</p></div>
-      <div className="order-status-controls"><button className="primary-button" type="button" onClick={() => performOrderAction('/status/next', 'Cập nhật trạng thái thành công.')} disabled={updatingStatus || isLocked}>{updatingStatus ? 'Đang cập nhật…' : isLocked ? 'Không thể cập nhật' : 'Cập nhật trạng thái'}</button><button className="table-action delete" type="button" onClick={() => performOrderAction('/cancel', 'Hủy đơn hàng thành công.', 'Bạn có chắc chắn muốn hủy đơn hàng này không?')} disabled={updatingStatus || isLocked}>{updatingStatus ? 'Đang xử lý…' : 'Hủy đơn hàng'}</button></div>
+      <div className="order-status-controls"><button className="primary-button" type="button" onClick={() => performOrderAction('/status/next', 'Cập nhật trạng thái thành công.')} disabled={updatingStatus || isLocked}>{updatingStatus ? 'Đang cập nhật…' : isLocked ? 'Không thể cập nhật' : 'Cập nhật trạng thái'}</button>{canCancel && <button className="table-action delete" type="button" onClick={() => performOrderAction('/cancel', 'Hủy đơn hàng thành công.', 'Bạn có chắc chắn muốn hủy đơn hàng này không?')} disabled={updatingStatus}>{updatingStatus ? 'Đang xử lý…' : 'Hủy đơn hàng'}</button>}</div>
       {statusError && <p className="admin-list-error" role="alert">{statusError}</p>}
       {statusMessage && <p className="order-status-success" role="status">{statusMessage}</p>}
     </section>

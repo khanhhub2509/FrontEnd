@@ -4,13 +4,13 @@ const adminNavigation = [
   { page: 'payment-methods', label: 'Quản lý phương thức thanh toán', icon: 'TT' },
   { page: 'publishers', label: 'Quản lý nhà xuất bản', icon: 'NXB' },
   { page: 'authors', label: 'Quản lý tác giả', icon: 'TG' },
-  { page: 'categories', label: 'Quản lý danh mục', icon: 'DM' },
+  { page: 'categories', label: 'Quản lý thể loại', icon: 'DM' },
   { page: 'books', label: 'Quản lý sách', icon: 'SK' },
   { page: 'orders', label: 'Quản lý đơn hàng', icon: 'ĐH' },
 ];
 
 const pageTitles = {
-  dashboard: 'Bảng điều khiển', admins: 'Quản lý Admin', customers: 'Quản lý khách hàng', 'payment-methods': 'Quản lý phương thức thanh toán', publishers: 'Quản lý nhà xuất bản', authors: 'Quản lý tác giả', categories: 'Quản lý danh mục', books: 'Quản lý sách', orders: 'Quản lý đơn hàng', 'add-admin': 'Thêm Admin', 'edit-admin': 'Chỉnh sửa Admin', 'edit-customer': 'Chỉnh sửa khách hàng', 'edit-payment-method': 'Chỉnh sửa phương thức thanh toán', 'edit-publisher': 'Chỉnh sửa nhà xuất bản', 'edit-author': 'Chỉnh sửa tác giả', 'edit-category': 'Chỉnh sửa danh mục', 'edit-book': 'Chỉnh sửa sách', 'edit-order': 'Chỉnh sửa đơn hàng', 'order-detail': 'Chi tiết đơn hàng',
+  dashboard: 'Bảng điều khiển', admins: 'Quản lý Admin', customers: 'Quản lý khách hàng', 'payment-methods': 'Quản lý phương thức thanh toán', publishers: 'Quản lý nhà xuất bản', authors: 'Quản lý tác giả', categories: 'Quản lý thể loại', books: 'Quản lý sách', orders: 'Quản lý đơn hàng', 'add-admin': 'Thêm Admin', 'edit-admin': 'Chỉnh sửa Admin', 'edit-customer': 'Chỉnh sửa khách hàng', 'edit-payment-method': 'Chỉnh sửa phương thức thanh toán', 'edit-publisher': 'Chỉnh sửa nhà xuất bản', 'edit-author': 'Chỉnh sửa tác giả', 'edit-category': 'Chỉnh sửa thể loại', 'edit-book': 'Chỉnh sửa sách', 'edit-order': 'Chỉnh sửa đơn hàng', 'order-detail': 'Chi tiết đơn hàng',
 };
 
 function AdminLayout({ page, onNavigate, onLogout, children }) {

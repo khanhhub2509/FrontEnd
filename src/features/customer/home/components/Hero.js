@@ -19,7 +19,7 @@ function Hero({ query, onQueryChange }) {
         <Form className="search-box" onSubmit={handleSubmit}>
           <Form.Control
             type="search"
-            placeholder="Tìm tên sách, tác giả, danh mục..."
+            placeholder="Tìm tên sách, tác giả, thể loại..."
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
           />

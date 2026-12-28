@@ -12,7 +12,7 @@ function EditBookForm({ book, token, onSaved, onCancel }) {
     setLoading(true);
     try {
       const [categoriesResponse, authorsResponse, publishersResponse] = await Promise.all([fetch(`${API_BASE_URL}/categories`), fetch(`${API_BASE_URL}/authors`), fetch(`${API_BASE_URL}/publishers`)]);
-      if (![categoriesResponse, authorsResponse, publishersResponse].every((response) => response.ok)) throw new Error('Không thể tải dữ liệu danh mục sách.');
+      if (![categoriesResponse, authorsResponse, publishersResponse].every((response) => response.ok)) throw new Error('Không thể tải dữ liệu thể loại sách.');
       const [categories, authors, publishers] = await Promise.all([categoriesResponse.json(), authorsResponse.json(), publishersResponse.json()]);
       setReferences({ categories: Array.isArray(categories) ? categories : [], authors: Array.isArray(authors) ? authors : [], publishers: Array.isArray(publishers) ? publishers : [] });
     } catch (requestError) {

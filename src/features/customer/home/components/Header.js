@@ -1,7 +1,7 @@
 import { Badge, Button, Container, Nav, Navbar } from 'react-bootstrap';
 
 const navItems = [
-  { href: '#categories', label: 'Danh mục', page: 'home' },
+  { href: '#categories', label: 'Thể loại', page: 'home' },
   { href: '#featured', label: 'Sách nổi bật', page: 'home' },
   { href: '#support', label: 'Tư vấn', page: 'home' },
 ];
@@ -55,7 +55,7 @@ function Header({ cartCount, currentPage, onNavigate, customerUser, onCustomerLo
             Giỏ hàng <Badge bg="light">{cartCount}</Badge>
           </Button>
           {customerUser ? (
-            <div className="customer-menu"><span>Xin chào, {customerUser.fullName || customerUser.email}</span><Button className="customer-logout" type="button" onClick={onCustomerLogout}>Đăng xuất</Button></div>
+            <div className="customer-menu"><span>Xin chào, {customerUser.fullName || customerUser.email}</span><Button className="customer-orders" type="button" onClick={() => onNavigate('my-orders')}>Đơn hàng</Button><Button className="customer-logout" type="button" onClick={onCustomerLogout}>Đăng xuất</Button></div>
           ) : (
             <Button className="customer-login-link" type="button" onClick={() => onNavigate('login')}>Đăng nhập</Button>
           )}

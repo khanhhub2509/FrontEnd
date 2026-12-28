@@ -66,7 +66,7 @@ function BookForm({ book, categories, authors, publishers, token, onSaved, onCan
   };
 
   return <form className={`customer-form${compact ? '' : ' customer-edit-page-form'}`} onSubmit={submit}>
-    <div className="admin-form-heading"><div><h2>{book ? 'Cập nhật sách' : 'Thêm sách mới'}</h2><p>Điền thông tin và chọn danh mục, tác giả, nhà xuất bản cho sách.</p></div>{compact && <button className="icon-button" type="button" onClick={onCancel} aria-label="Đóng biểu mẫu">×</button>}</div>
+    <div className="admin-form-heading"><div><h2>{book ? 'Cập nhật sách' : 'Thêm sách mới'}</h2><p>Điền thông tin và chọn thể loại, tác giả, nhà xuất bản cho sách.</p></div>{compact && <button className="icon-button" type="button" onClick={onCancel} aria-label="Đóng biểu mẫu">×</button>}</div>
     <div className="customer-fields book-fields">
       <label>Tên sách<input value={form.bookName} onChange={(event) => updateField('bookName', event.target.value)} required maxLength="100" autoFocus /></label>
       <label>Ảnh bìa<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={selectImage} required={!book} /></label>
@@ -74,7 +74,7 @@ function BookForm({ book, categories, authors, publishers, token, onSaved, onCan
       <label>Năm xuất bản<input type="number" min="1000" max="9999" value={form.publishYear} onChange={(event) => updateField('publishYear', event.target.value)} required /></label>
       <label>Số lượng<input type="number" min="1" value={form.quantity} onChange={(event) => updateField('quantity', event.target.value)} required /></label>
       <label>Giá (VNĐ)<input type="number" min="1" step="0.01" value={form.price} onChange={(event) => updateField('price', event.target.value)} required /></label>
-      <label>Danh mục<select value={form.categoryId} onChange={(event) => updateField('categoryId', event.target.value)} required><option value="">Chọn danh mục</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+      <label>Thể loại<select value={form.categoryId} onChange={(event) => updateField('categoryId', event.target.value)} required><option value="">Chọn thể loại</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
       <label>Tác giả<select value={form.authorId} onChange={(event) => updateField('authorId', event.target.value)} required><option value="">Chọn tác giả</option>{authors.map((author) => <option key={author.id} value={author.id}>{author.name}</option>)}</select></label>
       <label>Nhà xuất bản<select value={form.publisherId} onChange={(event) => updateField('publisherId', event.target.value)} required><option value="">Chọn nhà xuất bản</option>{publishers.map((publisher) => <option key={publisher.id} value={publisher.id}>{publisher.name}</option>)}</select></label>
     </div>

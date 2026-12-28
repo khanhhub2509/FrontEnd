@@ -11,13 +11,13 @@ const categoryDetails = {
 
 function CategoryStrip({ categories, selectedCategory, onSelectCategory }) {
   return (
-    <section className="category-section" id="categories" aria-label="Danh mục sách">
+    <section className="category-section" id="categories" aria-label="Thể loại sách">
       <div className="category-heading">
         <div>
           <p className="eyebrow">Tìm theo chủ đề</p>
-          <h2>Danh mục dành cho bạn</h2>
+          <h2>Thể loại dành cho bạn</h2>
         </div>
-        <span>Chọn một danh mục để lọc sách</span>
+        <span>Chọn một thể loại để lọc sách</span>
       </div>
 
       <div className="category-strip">

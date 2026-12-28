@@ -10,6 +10,8 @@ const initialForm = (order) => ({
   customerId: order?.customer?.id?.toString() || '',
   adminId: order?.admin?.id?.toString() || '',
   paymentMethodId: order?.paymentMethod?.id?.toString() || '',
+  shippingAddress: order?.shippingAddress || '',
+  phone: order?.phone || '',
 });
 
 function OrderForm({ order, customers, admins, paymentMethods, books, initialDetails = [], token, onSaved, onCancel, compact = false }) {
@@ -26,6 +28,15 @@ function OrderForm({ order, customers, admins, paymentMethods, books, initialDet
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const updateField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
+  const selectCustomer = (customerId) => {
+    const selectedCustomer = customers.find((customer) => Number(customer.id) === Number(customerId));
+    setForm((current) => ({
+      ...current,
+      customerId,
+      phone: selectedCustomer?.phone || '',
+      shippingAddress: selectedCustomer?.address || '',
+    }));
+  };
   const totalAmount = lineItems.reduce((total, item) => total + item.price * item.quantity, 0);
 
   const addBook = () => {
@@ -63,6 +74,8 @@ function OrderForm({ order, customers, admins, paymentMethods, books, initialDet
       customer: { id: Number(form.customerId) },
       admin: { id: Number(form.adminId) },
       paymentMethod: { id: Number(form.paymentMethodId) },
+      shippingAddress: form.shippingAddress.trim(),
+      phone: form.phone.trim(),
       // Khi tạo mới, gửi cả đơn hàng và các dòng sản phẩm trong một yêu cầu.
       // Backend lưu chúng trong cùng giao dịch, nên sẽ không còn đơn hàng được
       // tạo thành công nhưng chi tiết đơn hàng lại thất bại.
@@ -115,9 +128,11 @@ function OrderForm({ order, customers, admins, paymentMethods, books, initialDet
       <label>Ngày đặt<input type="date" value={form.orderDate} onChange={(event) => updateField('orderDate', event.target.value)} required /></label>
       <label>Tổng tiền (VNĐ)<input value={totalAmount.toLocaleString('vi-VN')} readOnly aria-label="Tổng tiền tự động tính từ sản phẩm" /></label>
       <label>Trạng thái<select value={form.status} onChange={(event) => updateField('status', event.target.value)} required>{orderStatuses.map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
-      <label>Khách hàng<select value={form.customerId} onChange={(event) => updateField('customerId', event.target.value)} required><option value="">Chọn khách hàng</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.fullName || customer.email} (#{customer.id})</option>)}</select></label>
+      <label>Khách hàng<select value={form.customerId} onChange={(event) => selectCustomer(event.target.value)} required><option value="">Chọn khách hàng</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.fullName || customer.email} (#{customer.id})</option>)}</select></label>
       <label>Quản trị viên<select value={form.adminId} onChange={(event) => updateField('adminId', event.target.value)} required><option value="">Chọn quản trị viên</option>{admins.map((admin) => <option key={admin.id} value={admin.id}>{admin.fullName || admin.email} (#{admin.id})</option>)}</select></label>
       <label>Phương thức thanh toán<select value={form.paymentMethodId} onChange={(event) => updateField('paymentMethodId', event.target.value)} required><option value="">Chọn phương thức</option>{paymentMethods.map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}</select></label>
+      <label>Số điện thoại<input type="tel" value={form.phone} onChange={(event) => updateField('phone', event.target.value)} required /></label>
+      <label className="order-shipping-address">Địa chỉ nhận hàng<textarea rows="2" value={form.shippingAddress} onChange={(event) => updateField('shippingAddress', event.target.value)} required /></label>
     </div>
     <section className="order-product-picker" aria-label="Sản phẩm trong đơn hàng">
       <div><h3>Sản phẩm trong đơn hàng</h3><p>Chọn sách và số lượng; tổng tiền được tính tự động.</p></div>

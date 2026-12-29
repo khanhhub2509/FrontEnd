@@ -94,6 +94,7 @@ function App() {
   const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORIES);
   const [sortBy, setSortBy] = useState('featured');
   const [cartItems, setCartItems] = useState(loadCart);
+  const [cartNotice, setCartNotice] = useState('');
   const [homeBooks, setHomeBooks] = useState([]);
   const [homeCategories, setHomeCategories] = useState([]);
   const [isHomeLoading, setIsHomeLoading] = useState(true);
@@ -155,6 +156,12 @@ function App() {
   }, [cartItems]);
 
   useEffect(() => {
+    if (!cartNotice) return undefined;
+    const timeoutId = window.setTimeout(() => setCartNotice(''), 2500);
+    return () => window.clearTimeout(timeoutId);
+  }, [cartNotice]);
+
+  useEffect(() => {
     if (!customerToken) return undefined;
     let isActive = true;
     const verifyCustomerSession = async () => {
@@ -197,7 +204,7 @@ function App() {
   );
 
   // Cộng toàn bộ số lượng từng dòng hàng để hiển thị tổng sách trong giỏ.
-  const cartCount = cartItems.reduce((total, item) => total + item.quantity, 0);
+  const cartCount = cartItems.length;
 
   const visibleBooks = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -220,6 +227,7 @@ function App() {
 
   const handleAddToCart = (book) => {
     if (book.stock < 1) return;
+    setCartNotice(`Đã thêm “${book.title}” vào giỏ hàng thành công.`);
     setCartItems((currentItems) => {
       const existingItem = currentItems.find((item) => item.id === book.id);
 
@@ -704,6 +712,7 @@ function App() {
 
   return (
     <div className="bookstore">
+      {cartNotice && <div className="cart-toast" role="status" aria-live="polite">{cartNotice}</div>}
       {!isAdminPage && <Header
         cartCount={cartCount}
         currentPage={page}

@@ -1472,3 +1472,23 @@ main {
   .customer-register-fields { grid-template-columns: 1fr; }
   .auth-field-wide { grid-column: auto; }
 }
+.cart-toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1100;
+  max-width: min(420px, calc(100vw - 40px));
+  padding: 14px 18px;
+  color: #166534;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 14%);
+  font-weight: 700;
+  animation: cart-toast-enter 180ms ease-out;
+}
+
+@keyframes cart-toast-enter {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

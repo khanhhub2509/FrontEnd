@@ -4,7 +4,6 @@ function BookCard({ book, formatCurrency, onAddToCart }) {
   const {
     author,
     category,
-    color,
     description,
     originalPrice,
     pages,
@@ -21,7 +20,7 @@ function BookCard({ book, formatCurrency, onAddToCart }) {
 
   return (
     <Card className="book-card">
-      <div className="book-thumb" style={{ backgroundColor: color }}>
+      <div className="book-thumb">
         <img className="book-image" src={image} alt={title} />
         <span>{tag}</span>
         {discountPercent > 0 && <em>-{discountPercent}%</em>}
